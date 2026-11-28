@@ -37,7 +37,7 @@ export function ProductCardImage({
   }
 
   return (
-    <div className={className} style={{ position: "relative", background: "var(--sand)", ...style }}>
+    <div className={`product-card-image overflow-hidden ${className ?? ""}`} style={{ position: "relative", background: "var(--sand)", ...style }}>
       <Image
         src={image}
         alt={alt}

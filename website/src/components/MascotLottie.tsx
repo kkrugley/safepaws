@@ -11,11 +11,11 @@ export function MascotLottie({ className }: { className?: string }) {
 
   useEffect(() => {
     setWasmUrl("/dotlottie-player.wasm");
-    setMounted(true);
+    const timer = setTimeout(() => setMounted(true), 0);
+    return () => clearTimeout(timer);
   }, []);
 
   if (!mounted || failed) {
-    // eslint-disable-next-line @next/next/no-img-element
     return (
       <img
         src="/images/general/mascot_cat.svg"

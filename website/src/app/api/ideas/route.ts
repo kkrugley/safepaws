@@ -1,64 +1,67 @@
 import { NextRequest, NextResponse } from "next/server";
-import { submitIdea } from "@/lib/ideas";
+import { submitIdea, type IdeaSubmission } from "@/lib/ideas";
 import { getClientIp, createRateLimiter } from "@/lib/rate-limit";
 import { verifyTurnstileToken } from "@/lib/turnstile";
-import { getPostHogClient } from "@/lib/posthog-server";
+import { captureServerEvent } from "@/lib/posthog-server";
 
 const rateLimiter = createRateLimiter(5, 60_000);
+const MAX_BODY_BYTES = 50_000;
+const CATEGORIES = new Set(["new-product", "improvement", "other"]);
+const LIMITS = { author_name: 100, telegram: 50, title: 200, description: 2000, category: 30, photo_url: 300 } as const;
+type JsonRecord = Record<string, unknown>;
 
-const FIELD_LIMITS: Record<string, number> = {
-  author_name:  100,
-  title:        200,
-  description: 2000,
-  photo_url:    300,
-};
+function isRecord(value: unknown): value is JsonRecord { return typeof value === "object" && value !== null && !Array.isArray(value); }
+function string(body: JsonRecord, field: keyof typeof LIMITS, required = false): string | undefined {
+  const value = body[field];
+  if (value == null || value === "") {
+    if (required) throw new Error(`Missing field: ${field}`);
+    return undefined;
+  }
+  if (typeof value !== "string") throw new Error(`Invalid field: ${field}`);
+  const trimmed = value.trim();
+  if (!trimmed && required) throw new Error(`Missing field: ${field}`);
+  if (trimmed.length > LIMITS[field]) throw new Error(`Field too long: ${field}`);
+  return trimmed || undefined;
+}
 
-/** POST /api/ideas — accepts a new idea submission */
 export async function POST(req: NextRequest) {
-  if (rateLimiter(getClientIp(req))) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
-  }
-
+  if (rateLimiter(getClientIp(req))) return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": "60" } });
   const contentLength = Number(req.headers.get("content-length") ?? 0);
-  if (contentLength > 50_000) {
-    return NextResponse.json({ error: "Request too large" }, { status: 413 });
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) return NextResponse.json({ error: "Request too large" }, { status: 413 });
+
+  let body: JsonRecord;
+  try {
+    const value: unknown = await req.json();
+    if (!isRecord(value)) throw new Error();
+    body = value;
+  } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
+
+  const token = typeof body["cf-turnstile-response"] === "string" ? body["cf-turnstile-response"] : "";
+  try {
+    if (!(await verifyTurnstileToken(token)).success) return NextResponse.json({ error: "Bot verification failed" }, { status: 403 });
+  } catch (error) {
+    console.error("[/api/ideas CAPTCHA]", error);
+    return NextResponse.json({ error: "Bot verification unavailable" }, { status: 503 });
   }
 
-  const body = await req.json();
-
-  const token = body["cf-turnstile-response"] ?? "";
-  const verification = await verifyTurnstileToken(token);
-  if (!verification.success) {
-    return NextResponse.json({ error: "Bot verification failed" }, { status: 403 });
-  }
-
-  const required = ["author_name", "title", "description"];
-  for (const field of required) {
-    if (!body[field]) {
-      return NextResponse.json({ error: `Missing field: ${field}` }, { status: 400 });
+  let submission: IdeaSubmission;
+  try {
+    const category = string(body, "category");
+    const photo_url = string(body, "photo_url");
+    if (category && !CATEGORIES.has(category)) throw new Error("Invalid field: category");
+    if (photo_url) {
+      const url = new URL(photo_url);
+      if (url.protocol !== "https:" || url.hostname !== "i.vgy.me") throw new Error("Invalid photo_url domain");
     }
-  }
-
-  for (const [field, max] of Object.entries(FIELD_LIMITS)) {
-    if (typeof body[field] === "string" && body[field].length > max) {
-      return NextResponse.json({ error: `Field too long: ${field}` }, { status: 400 });
-    }
-  }
+    submission = { author_name: string(body, "author_name", true)!, telegram: string(body, "telegram"), title: string(body, "title", true)!, description: string(body, "description", true)!, category, photo_url };
+  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid submission" }, { status: 400 }); }
 
   try {
-    const id = await submitIdea(body);
-    const posthog = getPostHogClient();
-    posthog.capture({
-      distinctId: "anonymous",
-      event: "idea_created",
-      properties: {
-        category: body.category ?? undefined,
-        has_photo: Boolean(body.photo_url),
-      },
-    });
+    const id = await submitIdea(submission);
+    captureServerEvent("idea_created", { category: submission.category, has_photo: Boolean(submission.photo_url) });
     return NextResponse.json({ id }, { status: 201 });
-  } catch (err) {
-    console.error("[/api/ideas POST]", err);
+  } catch (error) {
+    console.error("[/api/ideas POST]", error);
     return NextResponse.json({ error: "Failed to submit idea" }, { status: 500 });
   }
 }

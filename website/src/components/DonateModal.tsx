@@ -138,7 +138,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
       <DialogContent>
         {/* Контейнер фиксированного размера */}
         <div
-          className="relative w-[min(680px,calc(100vw-2rem))] h-[440px] rounded-xl overflow-hidden shadow-[var(--shadow-lift)]"
+          className="relative w-[min(680px,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl shadow-[var(--shadow-lift)] sm:h-[440px] sm:overflow-hidden"
           style={{ background: "var(--card-bg)" }}
         >
           <DialogClose />
@@ -146,11 +146,11 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
           <Tabs
             defaultValue="bmc"
             orientation="vertical"
-            className="h-full"
+            className="h-full flex-col sm:flex-row"
           >
             {/* Левая колонка — табы */}
             <div
-              className="flex flex-col h-full w-48 shrink-0 pt-3 pb-3 pl-3 pr-0 gap-0.5"
+              className="flex h-auto w-full shrink-0 px-3 py-3 sm:h-full sm:w-48 sm:flex-col sm:pl-3 sm:pr-0 gap-0.5"
               style={{ background: "var(--color-sand)" }}
             >
               {/* Заголовок */}
@@ -160,24 +160,24 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
                 </p>
               </div>
 
-              <TabsList className="p-0 gap-0.5">
-                <TabsTrigger value="ton" className="w-full justify-start data-[active]:rounded-r-none">
+              <TabsList className="flex-row overflow-x-auto p-0 gap-0.5 sm:flex-col sm:overflow-visible">
+                <TabsTrigger value="ton" className="w-auto shrink-0 whitespace-nowrap justify-start sm:w-full sm:data-[active]:rounded-r-none">
                   <TonIcon size={18} />
                   GRAM (prev. TON)
                 </TabsTrigger>
-                <TabsTrigger value="crypto" className="w-full justify-start data-[active]:rounded-r-none">
+                <TabsTrigger value="crypto" className="w-auto shrink-0 whitespace-nowrap justify-start sm:w-full sm:data-[active]:rounded-r-none">
                   <CurrencyEthIcon size={18} />
                   Криптовалюты
                 </TabsTrigger>
-                <TabsTrigger value="bmc" className="w-full justify-start data-[active]:rounded-r-none">
+                <TabsTrigger value="bmc" className="w-auto shrink-0 whitespace-nowrap justify-start sm:w-full sm:data-[active]:rounded-r-none">
                   <BuyMeCoffeeIcon size={18} />
                   Buy Me a Coffee
                 </TabsTrigger>
-                <TabsTrigger value="kofi" className="w-full justify-start data-[active]:rounded-r-none">
+                <TabsTrigger value="kofi" className="w-auto shrink-0 whitespace-nowrap justify-start sm:w-full sm:data-[active]:rounded-r-none">
                   <KofiIcon size={18} />
                   Ko-fi
                 </TabsTrigger>
-                <TabsTrigger value="boosty" className="w-full justify-start data-[active]:rounded-r-none">
+                <TabsTrigger value="boosty" className="w-auto shrink-0 whitespace-nowrap justify-start sm:w-full sm:data-[active]:rounded-r-none">
                   <CoffeeIcon size={18} weight="bold" />
                   Boosty
                 </TabsTrigger>
@@ -185,7 +185,7 @@ export function DonateModal({ open, onClose }: DonateModalProps) {
             </div>
 
             {/* Правая область — контент */}
-            <div className="flex-1 overflow-hidden" style={{ background: "var(--card-bg)" }}>
+            <div className="min-w-0 flex-1 overflow-visible sm:overflow-hidden" style={{ background: "var(--card-bg)" }}>
               {/* GRAM (prev. TON) */}
               <TabsContent value="ton" className="h-full flex flex-col items-center justify-center px-8 py-8">
                 <div className="flex flex-col items-center w-full">

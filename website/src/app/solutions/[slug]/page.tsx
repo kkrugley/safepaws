@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { pageAlternates } from "@/lib/metadata";
 import Link from "next/link";
+import { ArrowLabel } from "@/components/ui/ArrowLabel";
 import { products, getProduct } from "@/data/products";
 import { getProductContent } from "@/data/productContent";
 import { filterStories } from "@/lib/stories";
@@ -21,6 +22,9 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+
+// Product stories are refreshed without waiting for a full deployment.
+export const revalidate = 60;
 
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
@@ -171,7 +175,7 @@ export default async function ProductPage({ params }: Props) {
               <div className="flex items-center justify-between mb-6">
                 <h2 className="heading-sub">Кто уже собрал {product.name}</h2>
                 <Link href="/stories" className="link-script hidden sm:block hover:underline">
-                  все истории →
+                  <ArrowLabel>все истории →</ArrowLabel>
                 </Link>
               </div>
               <div className="grid md:grid-cols-3 gap-5">
@@ -208,7 +212,7 @@ export default async function ProductPage({ params }: Props) {
         )}
         {nextProduct ? (
           <Link href={`/solutions/${nextProduct.slug}`} className="px-4 py-2.5 rounded-lg border border-border-soft text-sm text-ink-muted hover:border-accent/40 hover:text-accent transition-colors">
-            {nextProduct.name} →
+            <ArrowLabel>{`${nextProduct.name} →`}</ArrowLabel>
           </Link>
         ) : (
           <div />

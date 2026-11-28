@@ -8,9 +8,9 @@ export function useMailFormModal() {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    if (searchParams?.get("mail-form") === "open") {
-      setOpen(true)
-    }
+    if (searchParams?.get("mail-form") !== "open") return
+    const timer = setTimeout(() => setOpen(true), 0)
+    return () => clearTimeout(timer)
   }, [searchParams])
 
   return { open, setOpen }

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import { ArrowLabel } from "@/components/ui/ArrowLabel";
 import { isExternalHref } from "@/lib/utils";
 import {
   Breadcrumb,
@@ -67,13 +68,12 @@ export function HelpContent() {
 
   useEffect(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    if (cardParam) {
+    const applyTimer = setTimeout(() => {
       setHighlighted(cardParam);
-      timerRef.current = setTimeout(() => setHighlighted(null), 3000);
-    } else {
-      setHighlighted(null);
-    }
+      if (cardParam) timerRef.current = setTimeout(() => setHighlighted(null), 3000);
+    }, 0);
     return () => {
+      clearTimeout(applyTimer);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [cardParam]);
@@ -147,7 +147,7 @@ export function HelpContent() {
                     onClick={() => router.push(`${pathname}?donate=open`)}
                     className="inline-flex items-center text-sm font-medium hover:underline mt-1 text-ink"
                   >
-                    {cta}
+                    <ArrowLabel>{cta}</ArrowLabel>
                   </button>
                 ) : (
                   <Link
@@ -156,7 +156,7 @@ export function HelpContent() {
                     rel={isExternalHref(href) ? "noopener noreferrer" : undefined}
                     className="inline-flex items-center text-sm font-medium hover:underline mt-1 text-ink"
                   >
-                    {cta}
+                    <ArrowLabel>{cta}</ArrowLabel>
                   </Link>
                 )}
               </div>

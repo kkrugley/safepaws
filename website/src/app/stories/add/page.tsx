@@ -19,6 +19,7 @@ declare global {
 }
 
 const SITEKEY = "0x4AAAAAADs9TzE7UAMqNZVI";
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 interface GeoResult {
   display_name: string;
@@ -73,7 +74,6 @@ export default function AddStoryPage() {
   const [geoResults, setGeoResults] = useState<GeoResult[]>([]);
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoSelected, setGeoSelected] = useState(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -81,6 +81,7 @@ export default function AddStoryPage() {
   const [photoError, setPhotoError] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const photoRequestRef = useRef(0);
   const quoteEditableRef = useRef<HTMLSpanElement>(null);
 
   const [submitting, setSubmitting] = useState(false);
@@ -90,24 +91,34 @@ export default function AddStoryPage() {
   const turnstileId = useRef<string | null>(null);
 
   async function uploadPhoto(file: File) {
+    const request = ++photoRequestRef.current;
+    setPhotoUrl(null);
+    setPhotoPreview(null);
+    setPhotoUploading(false);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setPhotoError("Файл больше 4 МБ. Сожми изображение и попробуй снова.");
+      return;
+    }
     setPhotoError("");
     setPhotoUploading(true);
     setPhotoPreview(URL.createObjectURL(file));
-    setPhotoUrl(null);
 
     const body = new FormData();
     body.append("file", file);
 
     try {
       const res = await fetch("/api/upload", { method: "POST", body });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Ошибка загрузки");
-      setPhotoUrl(data.url);
+      const data: { url?: unknown; error?: unknown } = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Ошибка загрузки");
+      if (typeof data.url !== "string") throw new Error("Хостинг не вернул ссылку на фото");
+      if (request === photoRequestRef.current) setPhotoUrl(data.url);
     } catch (err) {
-      setPhotoError(err instanceof Error ? err.message : "Ошибка загрузки");
-      setPhotoPreview(null);
+      if (request === photoRequestRef.current) {
+        setPhotoError(err instanceof Error ? err.message : "Ошибка загрузки");
+        setPhotoPreview(null);
+      }
     } finally {
-      setPhotoUploading(false);
+      if (request === photoRequestRef.current) setPhotoUploading(false);
     }
   }
 
@@ -124,6 +135,8 @@ export default function AddStoryPage() {
   }
 
   function removePhoto() {
+    photoRequestRef.current++;
+    setPhotoUploading(false);
     setPhotoPreview(null);
     setPhotoUrl(null);
     setPhotoError("");
@@ -133,24 +146,27 @@ export default function AddStoryPage() {
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
-  useEffect(() => {
-    if (geoSelected || cityQuery.length < 3) {
-      setGeoResults([]);
-      return;
-    }
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(async () => {
+useEffect(() => {
+    if (geoSelected || cityQuery.length < 3) return;
+
+    const controller = new AbortController();
+    const query = cityQuery;
+    const timer = setTimeout(async () => {
       setGeoLoading(true);
       try {
-        const res = await fetch(`/api/geocode?q=${encodeURIComponent(cityQuery)}`);
-        const data: GeoResult[] = await res.json();
-        setGeoResults(data);
-      } catch {
-        setGeoResults([]);
+        const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+        const data: unknown = res.ok ? await res.json() : [];
+        if (!controller.signal.aborted) setGeoResults(Array.isArray(data) ? data as GeoResult[] : []);
+      } catch (error) {
+        if ((error as { name?: string }).name !== "AbortError" && !controller.signal.aborted) setGeoResults([]);
       } finally {
-        setGeoLoading(false);
+        if (!controller.signal.aborted) setGeoLoading(false);
       }
     }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [cityQuery, geoSelected]);
 
   useEffect(() => {
@@ -180,6 +196,7 @@ export default function AddStoryPage() {
     const country = (result.address.country_code ?? "").toUpperCase();
     setForm((f) => ({ ...f, city: cityName, country, lat: result.lat, lng: result.lon }));
     setCityQuery(cityName);
+    setGeoLoading(false);
     setGeoResults([]);
     setGeoSelected(true);
   }
@@ -385,7 +402,7 @@ export default function AddStoryPage() {
             <input
               type="text"
               value={cityQuery}
-              onChange={(e) => { setCityQuery(e.target.value); setGeoSelected(false); }}
+              onChange={(e) => { const value = e.target.value; setCityQuery(value); setGeoSelected(false); setGeoLoading(false); setGeoResults([]); setForm((form) => ({ ...form, city: value, country: "", lat: "", lng: "" })); }}
               placeholder="Минск, Варшава, Вильнюс…"
               className={`${inputCls} ${inputFocusStyle} pr-9`}
               style={inputStyle}
@@ -450,7 +467,7 @@ export default function AddStoryPage() {
 
         <div className="h-px" style={{ background: "var(--sand-2)" }} />
 
-        <Field label="Фото" hint="JPG, PNG, WEBP — до 10 МБ">
+        <Field label="Фото" hint="JPG, PNG, WEBP — до 4 МБ">
           <input
             ref={fileInputRef}
             type="file"

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from "next/link";
+import { ArrowLabel } from "@/components/ui/ArrowLabel";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -77,14 +78,14 @@ export function CtaBlock({ heading, body, links }: CtaBlockProps) {
                 const copied = copiedHref === href;
                 return (
                   <button key={href} onClick={() => handleCopy(href)} className={cls} style={style}>
-                    {copied ? 'Ссылка скопирована ✓' : label}
+                    <ArrowLabel>{copied ? 'Ссылка скопирована ✓' : label}</ArrowLabel>
                   </button>
                 );
               }
 
               return (
                 <Link key={href} href={href} className={cls} style={style}>
-                  {label}
+                  <ArrowLabel>{label}</ArrowLabel>
                 </Link>
               );
             })}

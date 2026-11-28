@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { ArrowLabel } from "@/components/ui/ArrowLabel";
 import { SlidersHorizontalIcon, CaretDownIcon, EraserIcon } from "@phosphor-icons/react";
 import { products, type ProductMaterial, type ProductCategory, type ProductStatus } from "@/data/products";
 import { getProductContent } from "@/data/productContent";
@@ -57,10 +58,12 @@ export function SolutionsClient() {
   const [notifyProduct, setNotifyProduct] = useState<{ slug: string; name: string } | null>(null);
 
   useEffect(() => {
-    if (initialCategory) {
+    if (!initialCategory) return;
+    const timer = setTimeout(() => {
       setTypes(new Set([initialCategory]));
       setFiltersOpen(true);
-    }
+    }, 0);
+    return () => clearTimeout(timer);
     // Only re-sync when the URL's `type` param itself changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typeParam]);
@@ -181,7 +184,7 @@ export function SolutionsClient() {
               return (
                 <div
                   key={p.slug}
-                  className={`relative border rounded-[16px] overflow-hidden flex flex-col transition-all hover:-translate-y-0.5 ${p.status === "coming-soon" ? "opacity-70" : ""}`}
+                  className={`product-card relative border rounded-[16px] overflow-hidden flex flex-col transition-all hover:-translate-y-0.5 ${p.status === "coming-soon" ? "opacity-70" : ""}`}
                   style={{ borderColor: "var(--sand)", background: "var(--card-bg)", boxShadow: "var(--shadow-card)" }}
                 >
                   <Link
@@ -222,7 +225,7 @@ export function SolutionsClient() {
                         onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--ember)"; e.currentTarget.style.color = "var(--ember)"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--sand-2)"; e.currentTarget.style.color = "var(--stone)"; }}
                       >
-                        Детали →
+                        <ArrowLabel>Детали →</ArrowLabel>
                       </Link>
                       {p.status === "available" && p.downloads.length > 0 ? (
                         <Link

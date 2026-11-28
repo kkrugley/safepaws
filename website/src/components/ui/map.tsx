@@ -1,7 +1,8 @@
 "use client";
 /* eslint-disable react-hooks/refs -- maplibre adapter uses "sync ref to latest prop" pattern throughout */
 
-import MapLibreGL, { type PopupOptions, type MarkerOptions } from "maplibre-gl";
+import * as MapLibreGL from "maplibre-gl";
+import type { PopupOptions, MarkerOptions } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   createContext,
@@ -228,6 +229,7 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
       resolvedTheme === "dark" ? mapStyles.dark : mapStyles.light;
     currentStyleRef.current = initialStyle;
 
+    MapLibreGL.setWorkerUrl("/api/map-worker/maplibre-gl-worker.mjs");
     const map = new MapLibreGL.Map({
       container: containerRef.current,
       style: initialStyle,
@@ -238,10 +240,10 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
       // family (Regular/Bold/Italic) and 404s (as an HTML page, not a .pbf) on any of
       // the style's real multi-font comma-separated fallback stacks — so we also
       // collapse the requested stack down to whichever Open Sans variant it implies.
-      transformRequest: (url) => {
-        const cartoFontsPrefix = "https://tiles.basemaps.cartocdn.com/fonts/";
-        if (url.startsWith(cartoFontsPrefix)) {
-          const rest = url.slice(cartoFontsPrefix.length);
+      transformRequest: (url: string) => {
+        const cartoFonts = url.match(/^https:\/\/tiles\.basemaps\.cartocdn\.com\/(?:v\/[^/]+\/)?fonts\/(.+)$/);
+        if (cartoFonts) {
+          const rest = cartoFonts[1];
           const slashIndex = rest.lastIndexOf("/");
           const fontstack = decodeURIComponent(rest.slice(0, slashIndex));
           const range = rest.slice(slashIndex + 1);
