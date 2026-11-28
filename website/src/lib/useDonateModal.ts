@@ -9,10 +9,10 @@ export function useDonateModal() {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    if (searchParams?.get("donate") === "open") {
-      posthog.capture("donate_modal_opened")
-      setOpen(true)
-    }
+    if (searchParams?.get("donate") !== "open") return
+    posthog.capture("donate_modal_opened")
+    const timer = setTimeout(() => setOpen(true), 0)
+    return () => clearTimeout(timer)
   }, [searchParams])
 
   return { open, setOpen }

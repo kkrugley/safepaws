@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import { ArrowLabel } from "@/components/ui/ArrowLabel";
 import { isExternalHref } from "@/lib/utils";
 import {
   Breadcrumb,
@@ -53,17 +54,26 @@ export function HelpContent() {
 
   const [cap, setCap] = useState<Cap>("all");
   const [highlighted, setHighlighted] = useState<string | null>(cardParam);
+  const [winterTemp, setWinterTemp] = useState<number | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    fetch("/api/winter-temp")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (typeof data?.tempC === "number") setWinterTemp(data.tempC);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    if (cardParam) {
+    const applyTimer = setTimeout(() => {
       setHighlighted(cardParam);
-      timerRef.current = setTimeout(() => setHighlighted(null), 3000);
-    } else {
-      setHighlighted(null);
-    }
+      if (cardParam) timerRef.current = setTimeout(() => setHighlighted(null), 3000);
+    }, 0);
     return () => {
+      clearTimeout(applyTimer);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [cardParam]);
@@ -137,7 +147,7 @@ export function HelpContent() {
                     onClick={() => router.push(`${pathname}?donate=open`)}
                     className="inline-flex items-center text-sm font-medium hover:underline mt-1 text-ink"
                   >
-                    {cta}
+                    <ArrowLabel>{cta}</ArrowLabel>
                   </button>
                 ) : (
                   <Link
@@ -146,7 +156,7 @@ export function HelpContent() {
                     rel={isExternalHref(href) ? "noopener noreferrer" : undefined}
                     className="inline-flex items-center text-sm font-medium hover:underline mt-1 text-ink"
                   >
-                    {cta}
+                    <ArrowLabel>{cta}</ArrowLabel>
                   </Link>
                 )}
               </div>
@@ -160,7 +170,11 @@ export function HelpContent() {
       </div>
 
       <CtaBlock
-        heading="Пока ты читаешь это, на улице –5°C."
+        heading={
+          winterTemp !== null
+            ? `Зимой в твоём регионе температура опускается до ${winterTemp}°C.`
+            : "Зимой в твоём регионе температура опускается до –5°C."
+        }
         body="Любое действие с этой страницы — шаг в правильную сторону."
         links={[
           { label: "Самое простое: поделиться", href: "/", primary: true, action: "copy" as const },

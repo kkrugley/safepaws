@@ -38,10 +38,11 @@ export function ProductGallery({ images, productName, slug }: ProductGalleryProp
   const markFailed = (i: number) =>
     setFailedImages(prev => new Set(prev).add(i))
 
-  React.useEffect(() => {
+React.useEffect(() => {
     if (!api) return
-    setCurrent(api.selectedScrollSnap())
-    api.on("select", () => setCurrent(api.selectedScrollSnap()))
+    const onSelect = () => setCurrent(api.selectedScrollSnap())
+    api.on("select", onSelect)
+    return () => { api.off("select", onSelect) }
   }, [api])
 
   if (images.length === 0) {

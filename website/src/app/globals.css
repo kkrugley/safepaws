@@ -202,6 +202,21 @@
   color: var(--ember);
 }
 
+/* Directional feedback for links and actions. */
+.motion-arrow {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-arrow { transition: transform 180ms ease-out; }
+  :is(a, button):is(:hover, :focus-visible) .motion-arrow--right { transform: translateX(4px); }
+  :is(a, button):is(:hover, :focus-visible) .motion-arrow--left { transform: translateX(-4px); }
+  :is(a, button):is(:hover, :focus-visible) .motion-arrow--out { transform: translate(3px, -3px); }
+
+  .product-card-image img { transition: transform 240ms ease-out; }
+  .product-card:is(:hover, :focus-within) .product-card-image img { transform: scale(1.03); }
+}
+
 /* ── Quiz component ─────────────────────────────────────────────────────── */
 .quiz-body-wrap {
   display: grid;

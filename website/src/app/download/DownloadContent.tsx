@@ -19,7 +19,7 @@ import posthog from "posthog-js";
 
 type Step = 1 | 2 | 3;
 
-const NEXT_STEP_HREFS = [null, "https://t.me/safepaws_help", "/stories/add"];
+const NEXT_STEP_HREFS = ["/help", "https://t.me/safepaws_help", "/stories/add"];
 
 const NEXT_STEPS = [
   { label: "Перед сборкой", title: "Прочти инструкцию", desc: "5 минут — сэкономят часы.", linkLabel: "Перейти →" },
@@ -56,6 +56,13 @@ export function DownloadContent() {
   );
   const [done, setDone] = useState(false);
 
+  function selectProduct(slug: string) {
+    const product = downloadableProducts.find((candidate) => candidate.slug === slug);
+    if (!product) return;
+    setSelectedSlug(product.slug);
+    setSelectedVariant(defaultVariantFor(product));
+  }
+
   const selectedProduct = products.find((p) => p.slug === selectedSlug);
   const selectedDownload = selectedProduct?.downloads.find(
     (d) => d.variant === selectedVariant
@@ -70,8 +77,17 @@ export function DownloadContent() {
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-20 text-center">
         <CheckCircleIcon size={56} weight="duotone" className="text-accent mx-auto mb-6" />
         <h1 className="heading-display mb-4">Скачивание начато!</h1>
-        <p className="text-sm text-ink-muted mb-8">Если файл не скачался — нажми кнопку ещё раз. Спасибо, что помогаешь животным!</p>
+        <p className="text-sm text-ink-muted mb-8">Если файл не скачался, запусти его повторно. Спасибо, что помогаешь животным!</p>
         <div className="flex flex-wrap gap-3 justify-center">
+          {selectedDownload && (
+            <a
+              href={selectedDownload.file}
+              download
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-white text-sm font-medium hover:bg-[#c4673d] transition-colors"
+            >
+              Скачать ещё раз
+            </a>
+          )}
           <Link
             href="/stories/add"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-white text-sm font-medium hover:bg-[#c4673d] transition-colors"
@@ -138,7 +154,7 @@ export function DownloadContent() {
               return (
                 <button
                   key={p.slug}
-                  onClick={() => setSelectedSlug(p.slug)}
+                  onClick={() => selectProduct(p.slug)}
                   className={`border-2 rounded-xl overflow-hidden text-left transition-colors ${
                     selectedSlug === p.slug ? "border-accent" : "border-border-soft hover:border-accent/40"
                   }`}
@@ -214,7 +230,7 @@ export function DownloadContent() {
               ← Назад
             </button>
             <button
-              onClick={() => setStep(3)}
+              onClick={() => { if (selectedDownload) setStep(3); }}
               className="px-6 py-2.5 rounded-lg bg-accent text-white text-sm font-medium hover:bg-[#c4673d] transition-colors"
             >
               Далее →
@@ -223,6 +239,18 @@ export function DownloadContent() {
         </div>
       )}
 
+      {step === 3 && selectedProduct && !selectedDownload && (
+        <div className="border border-border-soft rounded-xl p-6">
+          <h2 className="heading-sub mb-2">Выбери доступный материал</h2>
+          <p className="text-sm text-ink-muted mb-5">Для этой модели не выбран файл. Вернись на предыдущий шаг и выбери вариант.</p>
+          <button
+            onClick={() => setStep(2)}
+            className="px-4 py-2.5 rounded-lg border border-border-soft text-ink text-sm hover:bg-accent-soft transition-colors"
+          >
+            ← К материалам
+          </button>
+        </div>
+      )}
       {step === 3 && selectedProduct && selectedDownload && (
         <div className="border border-border-soft rounded-xl p-6">
           <span className="font-mono text-xs text-ink-muted block mb-4">Шаг 3 / 3 · Ваш файл</span>

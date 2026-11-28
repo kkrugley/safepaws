@@ -3,12 +3,12 @@ export { formatInstalledDate } from "./utils";
 
 export type StoryStatus = "pending" | "published" | "rejected";
 
+/** Fields safe to serialize to visitors of the site. */
 export interface Story {
   id: number;
   submitted_at: string;
   status: StoryStatus;
   author_name: string;
-  telegram: string | null;
   quote: string;
   body: string;
   photo_url: string | null;
@@ -18,6 +18,21 @@ export interface Story {
   country: string;
   lat: number | null;
   lng: number | null;
+}
+
+type StoryRow = Story & {
+  telegram?: string | null;
+  lat: number | string | null;
+  lng: number | string | null;
+};
+
+function toPublicStory(row: StoryRow): Story {
+  const { telegram: _telegram, lat, lng, ...story } = row;
+  return {
+    ...story,
+    lat: lat == null ? null : Number(lat),
+    lng: lng == null ? null : Number(lng),
+  };
 }
 
 export interface StorySubmission {
@@ -37,11 +52,13 @@ export interface StorySubmission {
 /** All published stories, newest first */
 export async function getPublishedStories(): Promise<Story[]> {
   const rows = await sql`
-    SELECT * FROM stories
+    SELECT id, submitted_at, status, author_name, quote, body, photo_url,
+           installed_date, product_slug, city, country, lat, lng
+    FROM stories
     WHERE  status = 'published'
     ORDER  BY installed_date DESC NULLS LAST, submitted_at DESC
   `;
-  return rows as Story[];
+  return (rows as StoryRow[]).map(toPublicStory);
 }
 
 /** Published stories with optional filters */
@@ -54,7 +71,9 @@ export async function filterStories(opts: {
 
   if (product_slug && country) {
     const rows = await sql`
-      SELECT * FROM stories
+      SELECT id, submitted_at, status, author_name, quote, body, photo_url,
+           installed_date, product_slug, city, country, lat, lng
+    FROM stories
       WHERE  status = 'published'
         AND  product_slug = ${product_slug}
         AND  country = ${country}
@@ -63,12 +82,14 @@ export async function filterStories(opts: {
                 submitted_at DESC
       ${limit ? sql`LIMIT ${limit}` : sql``}
     `;
-    return rows as Story[];
+    return (rows as StoryRow[]).map(toPublicStory);
   }
 
   if (product_slug) {
     const rows = await sql`
-      SELECT * FROM stories
+      SELECT id, submitted_at, status, author_name, quote, body, photo_url,
+           installed_date, product_slug, city, country, lat, lng
+    FROM stories
       WHERE  status = 'published'
         AND  product_slug = ${product_slug}
       ORDER  BY (photo_url IS NOT NULL) DESC,
@@ -76,12 +97,14 @@ export async function filterStories(opts: {
                 submitted_at DESC
       ${limit ? sql`LIMIT ${limit}` : sql``}
     `;
-    return rows as Story[];
+    return (rows as StoryRow[]).map(toPublicStory);
   }
 
   if (country) {
     const rows = await sql`
-      SELECT * FROM stories
+      SELECT id, submitted_at, status, author_name, quote, body, photo_url,
+           installed_date, product_slug, city, country, lat, lng
+    FROM stories
       WHERE  status = 'published'
         AND  country = ${country}
       ORDER  BY (photo_url IS NOT NULL) DESC,
@@ -89,7 +112,7 @@ export async function filterStories(opts: {
                 submitted_at DESC
       ${limit ? sql`LIMIT ${limit}` : sql``}
     `;
-    return rows as Story[];
+    return (rows as StoryRow[]).map(toPublicStory);
   }
 
   return getPublishedStories();

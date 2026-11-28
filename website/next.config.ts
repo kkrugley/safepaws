@@ -14,11 +14,14 @@ const CSP = [
   "font-src 'self' https://fonts.gstatic.com",
   "frame-src https://challenges.cloudflare.com",
   "img-src 'self' data: blob: https://i.vgy.me https://*.basemaps.cartocdn.com",
-  "worker-src blob:",
+  "worker-src 'self' blob:",
   "connect-src 'self' ws: wss: https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://fonts.openmaptiles.org https://va.vercel-scripts.com https://challenges.cloudflare.com https://turnstile-siteverify-safepaws.pkrugley.workers.dev https://api.web3forms.com",
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/map-worker/*": ["./node_modules/maplibre-gl/dist/maplibre-gl-{worker,shared}.mjs"],
+  },
   images: {
     unoptimized: true,
   },

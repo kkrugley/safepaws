@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import posthog from "posthog-js";
 import {
@@ -59,7 +59,6 @@ export default function WorkshopFinder() {
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoSelected, setGeoSelected] = useState(false);
   const [place, setPlace] = useState<{ city: string; country: string; lat: string; lng: string } | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [cards, setCards] = useState<WorkshopCard[]>([]);
   const [searching, setSearching] = useState(false);
@@ -67,23 +66,27 @@ export default function WorkshopFinder() {
   const [voted, setVoted] = useState<Record<number, "relevant" | "irrelevant">>({});
 
   // City autocomplete against the existing Nominatim proxy.
-  useEffect(() => {
-    if (geoSelected || cityQuery.length < 3) {
-      setGeoResults([]);
-      return;
-    }
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(async () => {
+useEffect(() => {
+    if (geoSelected || cityQuery.length < 3) return;
+
+    const controller = new AbortController();
+    const query = cityQuery;
+    const timer = setTimeout(async () => {
       setGeoLoading(true);
       try {
-        const res = await fetch(`/api/geocode?q=${encodeURIComponent(cityQuery)}`);
-        setGeoResults(await res.json());
-      } catch {
-        setGeoResults([]);
+        const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+        const data: unknown = res.ok ? await res.json() : [];
+        if (!controller.signal.aborted) setGeoResults(Array.isArray(data) ? data as GeoResult[] : []);
+      } catch (error) {
+        if ((error as { name?: string }).name !== "AbortError" && !controller.signal.aborted) setGeoResults([]);
       } finally {
-        setGeoLoading(false);
+        if (!controller.signal.aborted) setGeoLoading(false);
       }
     }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [cityQuery, geoSelected]);
 
   function selectCity(result: GeoResult) {
@@ -97,6 +100,7 @@ export default function WorkshopFinder() {
       lng: result.lon,
     });
     setCityQuery(cityName);
+    setGeoLoading(false);
     setGeoResults([]);
     setGeoSelected(true);
   }
@@ -185,7 +189,7 @@ export default function WorkshopFinder() {
           <input
             type="text"
             value={cityQuery}
-            onChange={(e) => { setCityQuery(e.target.value); setGeoSelected(false); setPlace(null); }}
+            onChange={(e) => { setCityQuery(e.target.value); setGeoSelected(false); setGeoLoading(false); setGeoResults([]); setPlace(null); }}
             placeholder="Твой город — например, Минск"
             className={inputCls}
             style={{ borderColor: "var(--sand-2)" }}

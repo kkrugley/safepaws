@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowLabel } from "@/components/ui/ArrowLabel";
 import { isExternalHref } from "@/lib/utils";
 
 const cols = [
@@ -65,7 +66,7 @@ export function Footer() {
                       rel={isExternalHref(href) ? "noopener noreferrer" : undefined}
                       className="text-sm text-[var(--stone)] hover:text-[var(--ember)] transition-colors"
                     >
-                      {label}
+                      <ArrowLabel>{label}</ArrowLabel>
                     </Link>
                   </li>
                 ))}
@@ -84,7 +85,7 @@ export function Footer() {
             className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[var(--ember)] text-white text-sm font-medium hover:opacity-90 transition-all hover:-translate-y-px"
             style={{ boxShadow: "var(--shadow-btn)" }}
           >
-            Скачать первый чертёж →
+            <ArrowLabel>Скачать первый чертёж →</ArrowLabel>
           </Link>
         </div>
       </div>

@@ -322,7 +322,7 @@ export function reduceServiceState(s: ServiceVoteState, vote: VoteValue): Servic
   return { ...s, irrelevant_votes: s.irrelevant_votes + 1, irrelevant_streak, status };
 }
 
-/** Manual submission from the /find-workshop/add form — services go in confirmed. */
+/** Manual submissions remain pending until community or moderator review. */
 export async function submitManualWorkshop(data: ManualWorkshopSubmission): Promise<number> {
   const explicitUrl = data.website?.trim() ? normalizeUrl(data.website) : null;
   const looksLikeUrl = /^https?:\/\//i.test(data.contact.trim());
@@ -340,7 +340,7 @@ export async function submitManualWorkshop(data: ManualWorkshopSubmission): Prom
     lng: data.lng ?? null,
   });
   for (const service of data.services) {
-    await attachService(id, service, "confirmed");
+    await attachService(id, service, "pending");
   }
   return id;
 }

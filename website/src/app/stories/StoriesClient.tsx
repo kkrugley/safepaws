@@ -70,6 +70,7 @@ export function StoriesClient({ initialStories }: { initialStories: Story[] }) {
   const [stories, setStories] = useState<Story[]>(initialStories);
   const [loading, setLoading] = useState(false);
   const [allStories] = useState<Story[]>(initialStories);
+  const displayedStories = productF === "all" ? initialStories : stories;
   const [showAllStories, setShowAllStories] = useState(false);
   const [popup, setPopup] = useState<{
     lng: number; lat: number;
@@ -79,12 +80,12 @@ export function StoriesClient({ initialStories }: { initialStories: Story[] }) {
 
   function handleSetViewMode(mode: ViewMode) {
     setViewMode(mode);
-    if (mode === "map") setProductF("all");
+    if (mode === "map") { setLoading(false); setProductF("all"); }
   }
 
   const geoJson = useMemo(() => ({
     type: "FeatureCollection" as const,
-    features: stories
+    features: displayedStories
       .filter((s): s is Story & { lat: number; lng: number } => s.lat != null && s.lng != null)
       .map((s) => ({
         type: "Feature" as const,
@@ -99,21 +100,29 @@ export function StoriesClient({ initialStories }: { initialStories: Story[] }) {
           photo_url: s.photo_url ?? null,
         },
       })),
-  }), [stories]);
+  }), [displayedStories]);
 
   useEffect(() => {
-    if (productF === "all") {
-      setStories(initialStories);
-      return;
-    }
-    setLoading(true);
+    if (productF === "all") return;
+
+    const controller = new AbortController();
     const params = new URLSearchParams({ product_slug: productF });
-    fetch(`/api/stories?${params}`)
-      .then((r) => r.json())
-      .then((data) => setStories(Array.isArray(data) ? data : []))
-      .catch(() => setStories([]))
-      .finally(() => setLoading(false));
-  }, [productF, initialStories]);
+    void (async () => {
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      setLoading(true);
+      try {
+        const response = await fetch(`/api/stories?${params}`, { signal: controller.signal });
+        const data: unknown = response.ok ? await response.json() : [];
+        if (!controller.signal.aborted) setStories(Array.isArray(data) ? data : []);
+      } catch (error) {
+        if ((error as { name?: string }).name !== "AbortError" && !controller.signal.aborted) setStories([]);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    })();
+    return () => controller.abort();
+  }, [productF]);
 
   const visibleAllStories = showAllStories ? allStories : allStories.slice(0, 6);
 
@@ -156,7 +165,7 @@ export function StoriesClient({ initialStories }: { initialStories: Story[] }) {
           {productFilters.map(({ key, label }) => (
             <button
               key={key}
-              onClick={() => setProductF(key)}
+              onClick={() => { setLoading(false); setProductF(key); }}
               className={`px-3 py-1 rounded-full border text-xs transition-colors ${
                 productF === key
                   ? "border-accent bg-accent-soft text-accent"
@@ -214,7 +223,7 @@ export function StoriesClient({ initialStories }: { initialStories: Story[] }) {
               {loading && (
                 <div className="heading-card text-xl text-ink-muted text-center py-10">Загрузка…</div>
               )}
-              {!loading && stories.map((s) => (
+              {!loading && displayedStories.map((s) => (
                 <div
                   key={s.id}
                   className="border border-border-soft rounded-lg p-4 hover:border-accent/40 transition-colors flex gap-3"
@@ -247,7 +256,7 @@ export function StoriesClient({ initialStories }: { initialStories: Story[] }) {
                   </div>
                 </div>
               ))}
-              {!loading && stories.length === 0 && (
+              {!loading && displayedStories.length === 0 && (
                 <div className="heading-card text-xl text-ink-muted text-center py-10">Нет историй по этим фильтрам</div>
               )}
             </div>

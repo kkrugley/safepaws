@@ -19,6 +19,7 @@ declare global {
 }
 
 const SITEKEY = "0x4AAAAAADs9TzE7UAMqNZVI";
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 const CATEGORIES = [
   { slug: "new-product", label: "Новый продукт" },
@@ -59,6 +60,7 @@ export default function AddIdeaPage() {
   const [photoError, setPhotoError] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const photoRequestRef = useRef(0);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -67,24 +69,34 @@ export default function AddIdeaPage() {
   const turnstileId = useRef<string | null>(null);
 
   async function uploadPhoto(file: File) {
+    const request = ++photoRequestRef.current;
+    setPhotoUrl(null);
+    setPhotoPreview(null);
+    setPhotoUploading(false);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setPhotoError("Файл больше 4 МБ. Сожми изображение и попробуй снова.");
+      return;
+    }
     setPhotoError("");
     setPhotoUploading(true);
     setPhotoPreview(URL.createObjectURL(file));
-    setPhotoUrl(null);
 
     const body = new FormData();
     body.append("file", file);
 
     try {
       const res = await fetch("/api/upload/ideas", { method: "POST", body });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Ошибка загрузки");
-      setPhotoUrl(data.url);
+      const data: { url?: unknown; error?: unknown } = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Ошибка загрузки");
+      if (typeof data.url !== "string") throw new Error("Хостинг не вернул ссылку на фото");
+      if (request === photoRequestRef.current) setPhotoUrl(data.url);
     } catch (err) {
-      setPhotoError(err instanceof Error ? err.message : "Ошибка загрузки");
-      setPhotoPreview(null);
+      if (request === photoRequestRef.current) {
+        setPhotoError(err instanceof Error ? err.message : "Ошибка загрузки");
+        setPhotoPreview(null);
+      }
     } finally {
-      setPhotoUploading(false);
+      if (request === photoRequestRef.current) setPhotoUploading(false);
     }
   }
 
@@ -101,6 +113,8 @@ export default function AddIdeaPage() {
   }
 
   function removePhoto() {
+    photoRequestRef.current++;
+    setPhotoUploading(false);
     setPhotoPreview(null);
     setPhotoUrl(null);
     setPhotoError("");
@@ -293,7 +307,7 @@ export default function AddIdeaPage() {
 
         <div className="h-px" style={{ background: "var(--sand-2)" }} />
 
-        <Field label="Фото или скетч (необязательно)" hint="JPG, PNG, WEBP — до 10 МБ. Можно приложить рисунок от руки или референс.">
+        <Field label="Фото или скетч (необязательно)" hint="JPG, PNG, WEBP — до 4 МБ. Можно приложить рисунок от руки или референс.">
           <input
             ref={fileInputRef}
             type="file"

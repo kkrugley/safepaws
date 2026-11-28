@@ -173,17 +173,19 @@ function TotRow({ label, value }: { label: string; value: string }) {
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export function MaterialsCalculator({ product }: { product: Product }) {
-  const config = product.materialsConfig;
-  if (!config) return null;
-
-  const hasSheet = config.items.some((i) => i.id === "sheet");
-  const hasServices = config.items.some((i) => i.kind === "service");
+  const configured = product.materialsConfig;
+  const config: ProductMaterialsConfig = configured ?? {
+    qtyMax: 1,
+    supportsThickness: false,
+    timePerUnit: 0,
+    items: [],
+  };
 
   const [state, setState] = useState<CalcState>(() => ({
     qty: 1,
     thickness: config.defaultThickness ?? "6",
     extras: Object.fromEntries(
-      config.items.map((i) => [i.id, true])
+      config.items.map((item) => [item.id, item.defaultOn ?? true])
     ),
     struck: {},
     spareSheet: false,
@@ -192,6 +194,11 @@ export function MaterialsCalculator({ product }: { product: Product }) {
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyHovered, setCopyHovered] = useState(false);
+
+  if (!configured) return null;
+
+  const hasSheet = config.items.some((item) => item.id === "sheet");
+  const hasServices = config.items.some((item) => item.kind === "service");
 
   const result = runCalc(config, state);
   const totalCost = result.materialsCost + result.servicesCost;
@@ -422,7 +429,7 @@ export function MaterialsCalculator({ product }: { product: Product }) {
             <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--charcoal)", display: "inline-flex", alignItems: "center", gap: 8 }}>
               фанера:
               <span style={{ display: "inline-flex", gap: 4 }}>
-                {(["3", "6"] as const).map((t) => (
+                {(config.thicknessOptions ?? ["3", "6"]).map((t) => (
                   <button
                     key={t}
                     onClick={() => setState((s) => ({ ...s, thickness: t }))}

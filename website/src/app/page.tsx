@@ -3,6 +3,7 @@ import React from "react";
 import { pageAlternates } from "@/lib/metadata";
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowLabel } from "@/components/ui/ArrowLabel";
 import { HammerIcon, HeartIcon, BookOpenTextIcon, ArrowLineDownIcon, PencilSimpleIcon, HouseLineIcon } from "@phosphor-icons/react/dist/ssr";
 import { products } from "@/data/products";
 import { getProductContent } from "@/data/productContent";
@@ -33,6 +34,9 @@ const STEPS = [
   { title: "Собери", desc: "Изготовьте детали своими силами или в ближайшей мастерской. Сборка максимально проста — справится каждый!" },
   { title: "Установи", desc: "Установите домики в подходящем месте и поделитесь своей историей!" },
 ];
+
+// Stories and statistics are refreshed without waiting for a full deployment.
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   alternates: pageAlternates("/"),
@@ -66,7 +70,7 @@ export default async function HomePage() {
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--ember)] text-white text-sm font-medium transition-all hover:opacity-90 hover:-translate-y-px"
                 style={{ boxShadow: "var(--shadow-btn)" }}
               >
-                Начать помогать →
+                <ArrowLabel>Начать помогать →</ArrowLabel>
               </Link>
               <Link
                 href="/solutions"
@@ -140,7 +144,7 @@ export default async function HomePage() {
                     className="relative z-10 mt-auto inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
                     style={{ color: "var(--ember-accessible)", paddingTop: 8 }}
                   >
-                    {cta}
+                    <ArrowLabel>{cta}</ArrowLabel>
                   </Link>
                 </div>
               );
@@ -157,7 +161,7 @@ export default async function HomePage() {
           <div className="flex items-center justify-between mb-8">
             <h2 className="heading-section">Каталог решений</h2>
             <Link href="/solutions" className="link-script hidden sm:block hover:underline">
-              все решения →
+              <ArrowLabel>все решения →</ArrowLabel>
             </Link>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -167,7 +171,7 @@ export default async function HomePage() {
               return (
                 <div
                   key={p.slug}
-                  className={`relative border rounded-[16px] overflow-hidden flex flex-col transition-all hover:-translate-y-0.5 ${p.status === "coming-soon" ? "opacity-70" : ""}`}
+                  className={`product-card relative border rounded-[16px] overflow-hidden flex flex-col transition-all hover:-translate-y-0.5 ${p.status === "coming-soon" ? "opacity-70" : ""}`}
                   style={{ borderColor: "var(--sand)", background: "var(--cream)", boxShadow: "var(--shadow-pale)" }}
                 >
                   <Link
@@ -195,11 +199,11 @@ export default async function HomePage() {
                         className="inline-flex items-center gap-1 text-xs font-medium transition-colors hover:underline"
                         style={{ color: "var(--ember)" }}
                       >
-                        {p.status === "coming-soon"
+                        <ArrowLabel>{p.status === "coming-soon"
                           ? "Узнать →"
                           : p.category === "hydration"
                           ? "Как установить →"
-                          : "Детали →"}
+                          : "Детали →"}</ArrowLabel>
                       </Link>
                     </div>
                   </div>
@@ -208,7 +212,7 @@ export default async function HomePage() {
             })}
           </div>
           <div className="mt-4 sm:hidden text-center">
-            <Link href="/solutions" className="link-script text-xl hover:underline">Все решения →</Link>
+            <Link href="/solutions" className="link-script text-xl hover:underline"><ArrowLabel>Все решения →</ArrowLabel></Link>
           </div>
         </div>
       </section>
@@ -298,7 +302,7 @@ export default async function HomePage() {
           <div className="flex items-center justify-between mb-8">
             <h2 className="heading-section">Истории</h2>
             <Link href="/stories" prefetch={false} className="link-script hidden sm:block hover:underline">
-              все истории →
+              <ArrowLabel>все истории →</ArrowLabel>
             </Link>
           </div>
           <div className="grid md:grid-cols-3 gap-6">
@@ -307,7 +311,7 @@ export default async function HomePage() {
             ))}
           </div>
           <div className="mt-4 sm:hidden text-center">
-            <Link href="/stories" prefetch={false} className="link-script text-xl hover:underline">Все истории →</Link>
+            <Link href="/stories" prefetch={false} className="link-script text-xl hover:underline"><ArrowLabel>Все истории →</ArrowLabel></Link>
           </div>
         </div>
       </section>

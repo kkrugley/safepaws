@@ -39,7 +39,7 @@ function DialogContent({
     <DialogPortal>
       <DialogOverlay />
       {/* Обёртка вне Popup: клик здесь считается "снаружи" и закрывает диалог */}
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
         <DialogPrimitive.Popup
           data-slot="dialog-content"
           className={className}
@@ -58,7 +58,7 @@ function DialogClose({
 }: DialogPrimitive.Close.Props) {
   return (
     <DialogPrimitive.Close
-      data-slot="dialog-close"
+      data-slot="dialog-close" aria-label="Закрыть окно"
       className={cn(
         "absolute top-3 right-3 rounded-lg p-1.5 text-ink-muted transition-colors hover:text-ink hover:bg-border-soft",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
